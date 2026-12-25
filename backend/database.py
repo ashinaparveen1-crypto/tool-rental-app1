@@ -218,10 +218,12 @@ class RentalDatabase:
             try:
                 conn.execute("BEGIN IMMEDIATE")
                 yield conn
-                conn.execute("COMMIT")
+                if conn.in_transaction:
+                    conn.execute("COMMIT")
             except Exception:
                 try:
-                    conn.execute("ROLLBACK")
+                    if conn.in_transaction:
+                        conn.execute("ROLLBACK")
                 except sqlite3.Error:
                     pass
                 raise
