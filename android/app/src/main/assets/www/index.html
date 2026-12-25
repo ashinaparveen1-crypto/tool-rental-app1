@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>RentGuard — Tools &amp; Event Rental</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand" id="brandHome" role="button" tabindex="0">
+          <img src="icon.svg" alt="RentGuard logo" class="brand-logo" />
+          <div>
+            <div class="brand-name">RentGuard</div>
+            <div class="brand-sub" id="modeBadge">Checking mode...</div>
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <button class="nav-btn active" data-tab="catalogue">Catalogue</button>
+          <button class="nav-btn" data-tab="bookings">My Bookings</button>
+          <button class="nav-btn hidden" id="navOwnerDesktop" data-tab="owner">Owner Hub</button>
+          <button class="nav-btn" data-tab="share">Share &amp; Connect</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="icon-btn hidden" id="notifBellBtn" title="Owner Notifications" aria-label="Owner Notifications">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="badge hidden" id="notifBadge">0</span>
+          </button>
+          <button class="btn btn-sm btn-light" id="authBtn">Sign In</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Live Alert Banner (Owner notifications popup strip) -->
+      <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+      <!-- TAB 1: CATALOGUE & DATE-WISE AVAILABILITY -->
+      <section id="tab-catalogue" class="tab-panel active">
+        <div class="hero-card">
+          <div class="hero-copy">
+            <span class="pill pill-emerald">Zero Double-Booking Guarantee</span>
+            <h1>Check date-wise availability before booking</h1>
+            <p>Browse tents, speakers, generators, and power tools. Every reservation is verified atomically against existing bookings so two customers can never book the same unit on overlapping dates.</p>
+          </div>
+          <div class="search-bar-card">
+            <div class="form-grid-4">
+              <label class="field">
+                <span>Start Date</span>
+                <input type="date" id="filterStartDate" />
+              </label>
+              <label class="field">
+                <span>End Date</span>
+                <input type="date" id="filterEndDate" />
+              </label>
+              <label class="field">
+                <span>Search Item</span>
+                <input type="search" id="filterSearch" placeholder="Tent, JBL, drill..." />
+              </label>
+              <div class="field field-btn">
+                <button class="btn btn-primary btn-block" id="checkAvailBtn">Check Availability</button>
+              </div>
+            </div>
+            <div class="availability-hint" id="availSummaryLine"></div>
+          </div>
+        </div>
+
+        <div class="category-bar" id="categoryBar">
+          <button class="chip active" data-cat="All">All Items</button>
+          <button class="chip" data-cat="Tents">Tents</button>
+          <button class="chip" data-cat="Speakers">Speakers</button>
+          <button class="chip" data-cat="Tools">Tools</button>
+          <button class="chip" data-cat="Power">Power</button>
+          <button class="chip" data-cat="Lighting">Lighting</button>
+          <button class="chip" data-cat="Furniture">Furniture</button>
+        </div>
+
+        <div id="itemsGrid" class="items-grid">
+          <div class="empty-state">Loading rental catalogue...</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MY BOOKINGS -->
+      <section id="tab-bookings" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2>My Bookings</h2>
+            <p class="muted">Track your reserved items, dates, advance payments recorded, balance due, and return check-in status.</p>
+          </div>
+          <div class="head-actions">
+            <select id="myBookingFilter" class="select-sm">
+              <option value="ALL">All Statuses</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="CHECKED_OUT">Checked Out</option>
+              <option value="RETURNED">Returned</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+            <button class="btn btn-sm btn-outline" id="refreshMyBookingsBtn">Refresh</button>
+          </div>
+        </div>
+        <div id="myBookingsList" class="bookings-list"></div>
+      </section>
+
+      <!-- TAB 3: OWNER HUB -->
+      <section id="tab-owner" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h2>Owner Operations Hub</h2>
+            <p class="muted">Manage live orders, prevent overlaps, record advance payments, check in returns, and receive mobile booking alerts.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-sm btn-outline" id="enableBrowserPushBtn">Enable Alerts</button>
+            <button class="btn btn-sm btn-primary" id="addItemBtn">+ Add Item</button>
+          </div>
+        </div>
+
+        <div id="ownerKpiGrid" class="kpi-grid"></div>
+
+        <div class="subtabs">
+          <button class="subtab active" data-subtab="owner-orders">Orders &amp; Returns</button>
+          <button class="subtab" data-subtab="owner-customers">Customers</button>
+          <button class="subtab" data-subtab="owner-alerts">Notifications <span class="badge-inline hidden" id="ownerAlertCount">0</span></button>
+          <button class="subtab" data-subtab="owner-inventory">Catalogue Stock</button>
+          <button class="subtab" data-subtab="owner-settings">Mobile Alert Settings</button>
+        </div>
+
+        <div id="subtab-owner-orders" class="subtab-panel active">
+          <div class="toolbar">
+            <input type="search" id="ownerOrderSearch" placeholder="Search booking code, name, @username, phone, item..." />
+            <select id="ownerOrderStatus">
+              <option value="ALL">All Orders</option>
+              <option value="CONFIRMED">Confirmed (Upcoming)</option>
+              <option value="CHECKED_OUT">Checked Out (With Customer)</option>
+              <option value="RETURNED">Returned</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+            <button class="btn btn-sm btn-outline" id="exportCsvBtn">Export CSV</button>
+            <button class="btn btn-sm btn-outline" id="refreshOwnerOrdersBtn">Refresh</button>
+          </div>
+          <div id="ownerBookingsList" class="bookings-list"></div>
+        </div>
+
+        <div id="subtab-owner-customers" class="subtab-panel">
+          <div class="toolbar">
+            <span class="muted">Stored directory of ordered customers with username, contact, address, booking totals, deposits held, and balance due.</span>
+            <button class="btn btn-sm btn-outline" id="exportCustomersCsvBtn">Export Customers CSV</button>
+          </div>
+          <div id="ownerCustomersList" class="table-wrap"></div>
+        </div>
+
+        <div id="subtab-owner-alerts" class="subtab-panel">
+          <div class="toolbar">
+            <span class="muted">Real-time order notifications triggered whenever a customer books, cancels, or returns an item.</span>
+            <button class="btn btn-sm btn-outline" id="markAllReadBtn">Mark All Read</button>
+          </div>
+          <div id="notificationsList" class="notif-list"></div>
+        </div>
+
+        <div id="subtab-owner-inventory" class="subtab-panel">
+          <div id="ownerInventoryList" class="table-wrap"></div>
+        </div>
+
+        <div id="subtab-owner-settings" class="subtab-panel">
+          <div class="card settings-card">
+            <h3>Owner Mobile Push Alerts</h3>
+            <p class="muted">When running the Python server, RentGuard already fires real-time browser alerts and native Android notifications inside the Owner APK. For push notifications anywhere over mobile data, connect a free <strong>ntfy.sh</strong> topic or webhook URL.</p>
+            <form id="webhookSettingsForm" class="stack-form">
+              <label class="field">
+                <span>ntfy.sh Topic Name (install free ntfy app on owner phone)</span>
+                <input type="text" id="ntfyTopicInput" placeholder="e.g. rentguard-myshop-alerts" />
+              </label>
+              <label class="field">
+                <span>Custom Webhook URL (optional — Discord/Slack/Zapier/HTTP)</span>
+                <input type="url" id="webhookUrlInput" placeholder="https://example.com/webhook" />
+              </label>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Alert Settings</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SHARE & CONNECT -->
+      <section id="tab-share" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Share Website With Friends</h3>
+            <p class="muted">Share this RentGuard link with friends or customers so they can check live date-wise availability and place bookings from any phone or laptop browser.</p>
+            <div class="copy-box">
+              <input type="text" id="shareUrlInput" readonly />
+              <button class="btn btn-primary btn-sm" id="copyShareUrlBtn">Copy Link</button>
+            </div>
+            <div class="info-callout">
+              <strong>How Owner Notifications Work:</strong>
+              <ul>
+                <li><strong>On Website:</strong> Keep the Owner Hub open — new bookings pop up live with sound &amp; browser alerts (SSE).</li>
+                <li><strong>On Android APK:</strong> Sign in as Owner — the Java app runs native Android notifications in the notification shade!</li>
+                <li><strong>Over Mobile Data:</strong> Add a free <code>ntfy.sh</code> topic in Owner Hub → Mobile Alert Settings.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>App Connection Mode</h3>
+            <p class="muted" id="connectionModeDesc">Detecting current runtime...</p>
+            <div id="androidServerConfig" class="hidden">
+              <form id="serverUrlForm" class="stack-form">
+                <label class="field">
+                  <span>Live Python Server URL (leave blank for Offline Local Mode)</span>
+                  <input type="url" id="serverUrlInput" placeholder="http://192.168.29.135:8000" />
+                </label>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Save &amp; Connect</button>
+                  <button type="button" class="btn btn-outline" id="useOfflineModeBtn">Use Standalone Local Mode</button>
+                </div>
+              </form>
+            </div>
+            <div class="security-box">
+              <strong>Security Built In</strong>
+              <ul>
+                <li>PBKDF2-HMAC-SHA256 salted password hashing (120,000 rounds)</li>
+                <li>Atomic <code>BEGIN IMMEDIATE</code> SQLite transactions stop double-bookings</li>
+                <li>Role-based access control separating Customer &amp; Owner actions</li>
+                <li>Revocable session tokens &amp; parameterized SQL queries</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bnav-btn active" data-tab="catalogue">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Catalogue</span>
+      </button>
+      <button class="bnav-btn" data-tab="bookings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Bookings</span>
+      </button>
+      <button class="bnav-btn hidden" id="navOwnerMobile" data-tab="owner">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Owner</span>
+      </button>
+      <button class="bnav-btn" data-tab="share">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>Share</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Reusable Modal Container -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">Dialog</h3>
+        <button class="icon-btn-dark" id="modalCloseBtn" aria-label="Close modal">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

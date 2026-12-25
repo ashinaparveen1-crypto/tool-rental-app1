@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: rentguard-tools-rental
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: python --version
+    startCommand: python backend/server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: RENTGUARD_OWNER_USERNAME
+        value: owner
+      - key: RENTGUARD_OWNER_EMAIL
+        sync: false
+      - key: RENTGUARD_OWNER_PASSWORD
+        sync: false
+      - key: RENTGUARD_SEED_DEMO
+        value: "0"
+      - key: RENTGUARD_DEMO_PASSWORD
+        sync: false
+      - key: RENTGUARD_DB_PATH
+        value: /tmp/rentguard.db
+      - key: RENTGUARD_NTFY_TOPIC
+        sync: false
